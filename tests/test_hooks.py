@@ -444,3 +444,90 @@ class TestGetRemoteRepoName:
 
         monkeypatch.setattr(subprocess, "check_output", raise_error)
         assert get_remote_repo_name() is None
+
+
+class TestErrorMessagePrefix:
+    """Error messages use the repo-specific prefix as the example ticket ID."""
+
+    def test_lf_remote_shows_lf_example_in_no_ticket_error(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        monkeypatch.setattr(
+            "prnj_dev_branch_and_commit_message.__main__.get_branch_name_from_git",
+            lambda: "no-ticket-here",
+        )
+        monkeypatch.setattr(
+            "prnj_dev_branch_and_commit_message.__main__.get_remote_repo_name",
+            lambda: "lerkaka-foundation",
+        )
+        runner = CliRunner()
+        msg_path = write_commit_msg(tmp_path)
+
+        res = run_cmd(runner, ["check-branch", str(msg_path)])
+        assert res.exit_code != 0
+        assert "LF-123" in res.output
+        assert "PRNJ-123" not in res.output
+
+    def test_flow_remote_shows_flow_example_in_format_error(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        # Has a ticket but wrong prefix placement → "wrongly formatted" error
+        monkeypatch.setattr(
+            "prnj_dev_branch_and_commit_message.__main__.get_branch_name_from_git",
+            lambda: "feature-FLOW-789-description",
+        )
+        monkeypatch.setattr(
+            "prnj_dev_branch_and_commit_message.__main__.get_remote_repo_name",
+            lambda: "prorenataflow",
+        )
+        runner = CliRunner()
+        msg_path = write_commit_msg(tmp_path)
+
+        res = run_cmd(runner, ["check-branch", str(msg_path)])
+        assert res.exit_code != 0
+        assert "FLOW-123" in res.output
+        assert "PRNJ-123" not in res.output
+
+    def test_unknown_remote_shows_generic_proj_example(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        monkeypatch.setattr(
+            "prnj_dev_branch_and_commit_message.__main__.get_branch_name_from_git",
+            lambda: "no-ticket-here",
+        )
+        monkeypatch.setattr(
+            "prnj_dev_branch_and_commit_message.__main__.get_remote_repo_name",
+            lambda: "some-unknown-repo",
+        )
+        runner = CliRunner()
+        msg_path = write_commit_msg(tmp_path)
+
+        res = run_cmd(runner, ["check-branch", str(msg_path)])
+        assert res.exit_code != 0
+        assert "PROJ-123" in res.output
+
+    def test_no_remote_shows_generic_proj_example(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        monkeypatch.setattr(
+            "prnj_dev_branch_and_commit_message.__main__.get_branch_name_from_git",
+            lambda: "no-ticket-here",
+        )
+        monkeypatch.setattr(
+            "prnj_dev_branch_and_commit_message.__main__.get_remote_repo_name",
+            lambda: None,
+        )
+        runner = CliRunner()
+        msg_path = write_commit_msg(tmp_path)
+
+        res = run_cmd(runner, ["check-branch", str(msg_path)])
+        assert res.exit_code != 0
+        assert "PROJ-123" in res.output

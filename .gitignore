@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+.venv/
+
+# Pytest
+.pytest_cache/
+
+# Distribution / packaging
+dist/
+*.egg-info/
