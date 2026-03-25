@@ -97,15 +97,16 @@ def get_branch() -> Branch:
         found_ticket = bool(re.search(rf"{TICKET}", branch_name))
         no_description = bool(re.match(rf"({HOTFIX}|{PROJ})?{TICKET}(?:-{DEV})?$", branch_name))
 
+        example_ticket = f"{get_expected_prefix() or 'PROJ'}-123"
         error_msg = []
         if not found_ticket:
-            error_msg.append("could not find ticket ID (e.g. PRNJ-123)")
+            error_msg.append(f"could not find ticket ID (e.g. {example_ticket})")
         if no_description:
             error_msg.append("could not find a branch description")
         elif found_ticket:
             error_msg.append(
                 "branch is wrongly formatted: expected optional 'hotfix/' or 'proj/' prefix, "
-                "followed by a ticket ID (e.g. PRNJ-123), optional '-DEV[-n]', "
+                f"followed by a ticket ID (e.g. {example_ticket}), optional '-DEV[-n]', "
                 "then a hyphenated description"
             )
 
